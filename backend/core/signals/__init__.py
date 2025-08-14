@@ -1,0 +1,1 @@
+from .document_signals import document_post_save
