@@ -31,8 +31,6 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'core.apps.CoreConfig',
-    'users.apps.UsersConfig',
-    'news.apps.NewsConfig',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -40,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'rest_framework',
 ]
 
 MIDDLEWARE = [
@@ -52,7 +51,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-ROOT_URLCONF = 'corporate_portal.urls'
+ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
     {
@@ -65,13 +64,12 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'core.context_processors.departments_processor',
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'corporate_portal.wsgi.application'
+WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
@@ -130,10 +128,10 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Authentication URLs
-LOGIN_URL = 'users:login'
-LOGIN_REDIRECT_URL = 'news:index'
-LOGOUT_REDIRECT_URL = 'news:index'
+# Authentication URLs (optional, adjust if you add a users app later)
+# LOGIN_URL = 'users:login'
+# LOGIN_REDIRECT_URL = 'news:index'
+# LOGOUT_REDIRECT_URL = 'news:index'
 
 # Email settings (for password reset)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
@@ -148,23 +146,20 @@ DEFAULT_FROM_EMAIL = 'your-email@yandex.ru'
 SESSION_COOKIE_AGE = 1209600  # 2 weeks, in seconds
 SESSION_SAVE_EVERY_REQUEST = True
 
-# Добавьте в конец settings.py (перед if not DEBUG:)
-
-# MinIO Configuration
-MINIO_ENDPOINT = 'minio.example.com'  # или 'localhost:9000'
+# MinIO Configuration (disabled by default for local dev)
+MINIO_ENDPOINT = 'minio.example.com'
 MINIO_ACCESS_KEY = 'your-access-key'
 MINIO_SECRET_KEY = 'your-secret-key'
-MINIO_USE_HTTPS = False  # True для продакшна
-MINIO_LOCATION = 'us-east-1'  # или другой регион
+MINIO_USE_HTTPS = False
+MINIO_LOCATION = 'us-east-1'
 MINIO_BUCKET_NAME = 'your-bucket-name'
-MINIO_STATIC_FILES = False  # True чтобы хранить статику в MinIO
-MINIO_MEDIA_FILES = True  # Хранить медиа в MinIO
+MINIO_STATIC_FILES = False
+MINIO_MEDIA_FILES = False
 
-# Настройки Django Storages
+# Django Storages settings (enable only if using S3/MinIO via django-storages)
 if MINIO_MEDIA_FILES or MINIO_STATIC_FILES:
     INSTALLED_APPS += ['storages']
 
-    # Для медиа файлов
     if MINIO_MEDIA_FILES:
         DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
         AWS_S3_ENDPOINT_URL = f'http://{MINIO_ENDPOINT}' if not MINIO_USE_HTTPS else f'https://{MINIO_ENDPOINT}'
@@ -180,11 +175,11 @@ if MINIO_MEDIA_FILES or MINIO_STATIC_FILES:
         AWS_QUERYSTRING_AUTH = False
         MEDIA_URL = f'http://{MINIO_ENDPOINT}/{MINIO_BUCKET_NAME}/' if not MINIO_USE_HTTPS else f'https://{MINIO_ENDPOINT}/{MINIO_BUCKET_NAME}/'
 
-    # Для статических файлов (опционально)
     if MINIO_STATIC_FILES:
         STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
         AWS_S3_STATIC_BUCKET_NAME = f'{MINIO_BUCKET_NAME}-static'
         STATIC_URL = f'http://{MINIO_ENDPOINT}/{AWS_S3_STATIC_BUCKET_NAME}/' if not MINIO_USE_HTTPS else f'https://{MINIO_ENDPOINT}/{AWS_S3_STATIC_BUCKET_NAME}/'
+
 # Security settings (for production)
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
